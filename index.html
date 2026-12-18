@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>A Gift for Ken</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #101223; color: #f5f3ea; min-height: 100dvh; overflow-x: hidden;
+    background-image: radial-gradient(ellipse at 50% 0%, #23264d 0%, #101223 60%);
+  }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 20px 20px 36px; text-align: center; }
+  .dots { display: flex; gap: 7px; justify-content: center; margin-bottom: 16px; min-height: 10px; }
+  .dots span { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.22); }
+  .dots span.on { background: #ffd166; }
+  .step { display: none; }
+  .step.show { display: block; animation: rise .45s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+  .kicker { font-size: 13px; font-weight: 800; letter-spacing: 2px; color: #ef476f; text-transform: uppercase; }
+  h1 { font-size: clamp(27px, 8vw, 36px); font-weight: 900; line-height: 1.18; margin-top: 8px; }
+  h1 .gold { color: #ffd166; }
+  .sub { margin-top: 10px; font-size: 16px; color: #c9cbe0; line-height: 1.5; }
+  .btn {
+    display: inline-block; margin-top: 24px; background: #ffd166; color: #101223; border: none;
+    font-size: 18px; font-weight: 900; padding: 15px 38px; border-radius: 999px; cursor: pointer;
+    box-shadow: 0 8px 20px rgba(0,0,0,.4);
+  }
+  .btn:active { transform: scale(.97); }
+  .btn.ghost { background: transparent; color: #9a9cb8; border: 2px solid rgba(255,255,255,.25); box-shadow: none; font-size: 15px; padding: 11px 24px; }
+  .feedback { margin-top: 14px; font-size: 15px; font-weight: 700; color: #ffd166; min-height: 20px; }
+
+  /* ---------- GIFT ---------- */
+  .gift-zone { margin: 22px auto 4px; width: 120px; height: 104px; position: relative; }
+  .gift { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); width: 94px; height: 76px; }
+  .gift .box { position: absolute; bottom: 0; left: 0; width: 94px; height: 60px; border-radius: 8px; background: linear-gradient(160deg, #ef476f, #b5179e); box-shadow: 0 12px 24px rgba(0,0,0,.45); }
+  .gift .box::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 15px; transform: translateX(-50%); background: #ffd166; }
+  .gift .lid { position: absolute; top: 0; left: -5px; width: 104px; height: 21px; border-radius: 8px; background: linear-gradient(160deg, #ff5d8f, #c9184a); box-shadow: 0 6px 14px rgba(0,0,0,.4); transition: transform .7s cubic-bezier(.2,.7,.3,1.2), opacity .7s ease; z-index: 2; }
+  .gift .lid::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 15px; transform: translateX(-50%); background: #ffd166; }
+  .gift .bow { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); font-size: 24px; z-index: 3; transition: transform .7s ease, opacity .6s ease; }
+  .gift.locked { animation: wiggle 2.4s ease-in-out infinite; }
+  @keyframes wiggle { 0%,100% { transform: translateX(-50%) rotate(0); } 3% { transform: translateX(-50%) rotate(-2.5deg); } 6% { transform: translateX(-50%) rotate(2.5deg); } 9% { transform: translateX(-50%) rotate(0); } }
+  .gift.open .lid { transform: translate(46px, -64px) rotate(38deg); opacity: 0; }
+  .gift.open .bow { transform: translate(60px, -80px) rotate(80deg); opacity: 0; }
+  .gift .burst { position: absolute; left: 50%; top: -30px; transform: translateX(-50%) scale(0); font-size: 52px; z-index: 5; transition: transform .5s cubic-bezier(.2,.7,.3,1.4); }
+  .gift.open .burst { transform: translateX(-50%) scale(1); }
+  .lock-badge { position: absolute; right: 0; top: 14px; font-size: 24px; z-index: 4; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); transition: opacity .4s ease, transform .4s ease; }
+  .lock-badge.gone { opacity: 0; transform: scale(.4); }
+
+  /* ---------- TRAIL ---------- */
+  .trail { position: relative; width: min(330px, 88vw); height: 300px; margin: 18px auto 0; }
+  .trail svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .node {
+    position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+    background: #23264d; border: 3px solid #ffd166; color: #fff; font-weight: 900; font-size: 19px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2; user-select: none;
+  }
+  .node.hit { background: #ffd166; color: #101223; }
+  .node.wrong { animation: shake .35s ease; border-color: #ef476f; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  .trail-label { position: absolute; font-size: 11px; color: #9a9cb8; font-weight: 700; }
+
+  /* ---------- CANVAS ---------- */
+  .refcube { margin: 14px auto 4px; width: 110px; }
+  canvas.pad {
+    display: block; margin: 14px auto 0; width: min(330px, 88vw); height: 250px;
+    background: #171833; border: 2px dashed rgba(255,209,102,.5); border-radius: 14px; touch-action: none;
+  }
+
+  /* ---------- ANIMALS / INPUTS ---------- */
+  .animal { margin-top: 20px; }
+  .animal .face { font-size: 74px; line-height: 1.1; }
+  input[type="text"], input[type="number"] {
+    display: block; margin: 10px auto 0; width: min(280px, 80vw); padding: 13px 16px; font-size: 18px;
+    border-radius: 12px; border: 2px solid rgba(255,255,255,.25); background: rgba(255,255,255,.07);
+    color: #fff; text-align: center; font-weight: 700; outline: none;
+  }
+  input:focus { border-color: #ffd166; }
+  input.right { border-color: #06d6a0; }
+  .words { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .words span { background: rgba(255,209,102,.14); border: 2px solid #ffd166; color: #ffd166; font-weight: 900; font-size: 19px; padding: 10px 16px; border-radius: 12px; letter-spacing: 1px; }
+  .serial { margin-top: 18px; font-size: 20px; font-weight: 800; line-height: 2.1; }
+  .serial input { display: inline-block; width: 76px; margin: 0 2px; padding: 8px 4px; font-size: 19px; }
+
+  /* ---------- FINALE ---------- */
+  .big { font-size: clamp(38px, 11.5vw, 56px); font-weight: 900; line-height: 1.12; margin-top: 14px; }
+  .big .gold { color: #ffd166; }
+  .big .pink { color: #ef476f; }
+  .from { margin-top: 24px; font-size: 17px; color: #c9cbe0; }
+  .names { margin-top: 8px; font-size: 22px; font-weight: 800; line-height: 1.65; }
+  .names .paw { font-size: 16px; }
+  .fineprint { margin-top: 22px; font-size: 12px; color: #6d6f8c; }
+  .confetti { position: fixed; top: -12px; width: 10px; height: 16px; z-index: 50; pointer-events: none; border-radius: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gift.locked, .node.wrong, .step.show { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="dots" id="dots"></div>
+
+  <!-- INTRO -->
+  <section class="step show" id="s0">
+    <div class="kicker">A gift for Ken</div>
+    <h1>We got you a gift.<br><span class="gold">It's locked.</span></h1>
+    <div class="gift-zone">
+      <div class="gift locked" id="giftIntro">
+        <div class="lid"></div><div class="bow">🎀</div><div class="box"></div>
+      </div>
+      <div class="lock-badge">🔒</div>
+    </div>
+    <p class="sub">Pass all 7 challenges to open it.<br>They're easy. Probably.</p>
+    <button class="btn" data-next>Start</button>
+  </section>
+
+  <!-- 1 TRAIL -->
+  <section class="step" id="s1">
+    <div class="kicker">Challenge 1 of 7</div>
+    <h1>Connect the dots</h1>
+    <p class="sub">Tap them in order: 1, A, 2, B, 3, C... all the way to E.</p>
+    <div class="trail" id="trail">
+      <svg id="trailSvg" viewBox="0 0 330 300" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="feedback" id="trailFeedback"></div>
+    <button class="btn" data-next id="trailNext" style="display:none">Next</button>
+  </section>
+
+  <!-- 2 CUBE -->
+  <section class="step" id="s2">
+    <div class="kicker">Challenge 2 of 7</div>
+    <h1>Copy the cube</h1>
+    <p class="sub">Draw this cube in the box. With your finger. Art skills count.</p>
+    <svg class="refcube" viewBox="0 0 100 100">
+      <g fill="none" stroke="#ffd166" stroke-width="3">
+        <rect x="12" y="30" width="52" height="52"/>
+        <rect x="38" y="10" width="52" height="52"/>
+        <path d="M12 30 L38 10 M64 30 L90 10 M12 82 L38 62 M64 82 L90 62"/>
+      </g>
+    </svg>
+    <canvas class="pad" id="cubePad" width="660" height="500"></canvas>
+    <button class="btn ghost" data-clear="cubePad">Clear</button>
+    <button class="btn" data-next>Next</button>
+  </section>
+
+  <!-- 3 CLOCK -->
+  <section class="step" id="s3">
+    <div class="kicker">Challenge 3 of 7</div>
+    <h1>Draw a clock</h1>
+    <p class="sub">The circle's started for you. Add the numbers and set the time to <b style="color:#fff">ten past eleven</b>.</p>
+    <canvas class="pad" id="clockPad" width="660" height="500"></canvas>
+    <button class="btn ghost" data-clear="clockPad">Clear</button>
+    <button class="btn" data-next>Next</button>
+  </section>
+
+  <!-- 4 ANIMALS -->
+  <section class="step" id="s4">
+    <div class="kicker">Challenge 4 of 7</div>
+    <h1>Name the animals</h1>
+    <div class="animal"><div class="face">🦁</div><input type="text" id="a1" placeholder="Animal 1" autocomplete="off"></div>
+    <div class="animal"><div class="face">🦏</div><input type="text" id="a2" placeholder="Animal 2" autocomplete="off"></div>
+    <div class="animal"><div class="face">🐫</div><input type="text" id="a3" placeholder="Animal 3" autocomplete="off"></div>
+    <div class="feedback" id="animalFeedback"></div>
+    <button class="btn" data-next id="animalNext">Next</button>
+  </section>
+
+  <!-- 5 MEMORY -->
+  <section class="step" id="s5">
+    <div class="kicker">Challenge 5 of 7</div>
+    <h1>Memorize these words</h1>
+    <p class="sub">There will be a quiz later. There is always a quiz.</p>
+    <div class="words"><span>FACE</span><span>VELVET</span><span>CHURCH</span><span>DAISY</span><span>RED</span></div>
+    <button class="btn" data-next>Got them</button>
+  </section>
+
+  <!-- 6 SERIAL 7s -->
+  <section class="step" id="s6">
+    <div class="kicker">Challenge 6 of 7</div>
+    <h1>Subtract 7s</h1>
+    <p class="sub">Start at 100. Keep taking away 7.</p>
+    <div class="serial">
+      100 → <input type="number" id="n1" inputmode="numeric"> → <input type="number" id="n2" inputmode="numeric"> → <input type="number" id="n3" inputmode="numeric"> → <input type="number" id="n4" inputmode="numeric"> → <input type="number" id="n5" inputmode="numeric">
+    </div>
+    <div class="feedback" id="serialFeedback"></div>
+    <button class="btn" data-next id="serialNext">Next</button>
+  </section>
+
+  <!-- 7 RECALL -->
+  <section class="step" id="s7">
+    <div class="kicker">Final challenge</div>
+    <h1>What were the 5 words?</h1>
+    <p class="sub">No peeking. You just saw them. Two challenges ago.</p>
+    <input type="text" class="recall" placeholder="Word 1" autocomplete="off">
+    <input type="text" class="recall" placeholder="Word 2" autocomplete="off">
+    <input type="text" class="recall" placeholder="Word 3" autocomplete="off">
+    <input type="text" class="recall" placeholder="Word 4" autocomplete="off">
+    <input type="text" class="recall" placeholder="Word 5" autocomplete="off">
+    <div class="feedback" id="recallFeedback"></div>
+    <button class="btn" data-next id="recallNext">Open my gift</button>
+  </section>
+
+  <!-- FINALE -->
+  <section class="step" id="s8">
+    <div class="gift-zone" style="margin-top:36px">
+      <div class="gift" id="giftFinal">
+        <div class="burst">🎉</div>
+        <div class="lid"></div><div class="bow">🎀</div><div class="box"></div>
+      </div>
+    </div>
+    <div class="big">Yay! You don't<br>have <span class="pink">dementia!</span></div>
+    <div class="big" style="margin-top:18px">Happy Birthday,<br><span class="gold">Ken!</span></div>
+    <p class="from">With love from:</p>
+    <p class="names">
+      Chip &amp; Sarah<br>
+      Henry &amp; Thomas<br>
+      Chapo <span class="paw">🐾</span> &nbsp;Sweetie <span class="paw">🐾</span><br>
+      and Murder Kitty <span class="paw">🐾</span>
+    </p>
+    <p class="fineprint">Exam administered by your neighbors. We are not doctors.</p>
+  </section>
+</div>
+
+<script>
+  var steps = Array.prototype.slice.call(document.querySelectorAll('.step'));
+  var dotsEl = document.getElementById('dots');
+  var current = 0;
+  steps.forEach(function (_, i) { if (i > 0) { var d = document.createElement('span'); dotsEl.appendChild(d); } });
+
+  function show(idx) {
+    steps.forEach(function (s, i) { s.classList.toggle('show', i === idx); });
+    current = idx;
+    var dots = dotsEl.children;
+    for (var i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i < idx);
+    window.scrollTo({ top: 0 });
+    if (idx === 3) initClock();
+    if (idx === 8) finale();
+  }
+  document.querySelectorAll('[data-next]').forEach(function (b) {
+    b.addEventListener('click', function () { show(current + 1); });
+  });
+
+  /* ----- Trail ----- */
+  var SEQ = ['1','A','2','B','3','C','4','D','5','E'];
+  var POS = { '5':[10,16], 'E':[32,7], 'A':[74,13], '1':[24,50], 'B':[54,40], '2':[86,36], 'D':[9,66], '4':[50,64], '3':[82,64], 'C':[32,88] };
+  var trail = document.getElementById('trail');
+  var svg = document.getElementById('trailSvg');
+  var trailIdx = 0, lastPt = null;
+  Object.keys(POS).forEach(function (k) {
+    var n = document.createElement('div');
+    n.className = 'node'; n.textContent = k; n.dataset.key = k;
+    n.style.left = POS[k][0] + '%'; n.style.top = POS[k][1] + '%';
+    n.addEventListener('click', function () { tapNode(k, n); });
+    trail.appendChild(n);
+    if (k === '1') {
+      var l = document.createElement('div');
+      l.className = 'trail-label'; l.textContent = 'Begin';
+      l.style.left = 'calc(' + POS[k][0] + '% - 16px)'; l.style.top = 'calc(' + POS[k][1] + '% + 26px)';
+      trail.appendChild(l);
+    }
+    if (k === 'E') {
+      var l2 = document.createElement('div');
+      l2.className = 'trail-label'; l2.textContent = 'End';
+      l2.style.left = 'calc(' + POS[k][0] + '% - 12px)'; l2.style.top = 'calc(' + POS[k][1] + '% - 34px)';
+      trail.appendChild(l2);
+    }
+  });
+  function tapNode(k, el) {
+    if (trailIdx >= SEQ.length) return;
+    if (k === SEQ[trailIdx]) {
+      el.classList.add('hit');
+      var pt = [POS[k][0] / 100 * 330, POS[k][1] / 100 * 300];
+      if (lastPt) {
+        var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', lastPt[0]); line.setAttribute('y1', lastPt[1]);
+        line.setAttribute('x2', pt[0]); line.setAttribute('y2', pt[1]);
+        line.setAttribute('stroke', '#ffd166'); line.setAttribute('stroke-width', '3'); line.setAttribute('stroke-dasharray', '6 5');
+        svg.appendChild(line);
+      }
+      lastPt = pt;
+      trailIdx++;
+      if (trailIdx === SEQ.length) {
+        document.getElementById('trailFeedback').textContent = 'Perfect. Suspiciously perfect.';
+        document.getElementById('trailNext').style.display = 'inline-block';
+      }
+    } else if (!el.classList.contains('hit')) {
+      el.classList.remove('wrong'); void el.offsetWidth; el.classList.add('wrong');
+    }
+  }
+
+  /* ----- Drawing pads ----- */
+  function makePad(id, onInit) {
+    var cv = document.getElementById(id);
+    var ctx = cv.getContext('2d');
+    ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffd166';
+    var drawing = false, last = null;
+    function pos(e) {
+      var r = cv.getBoundingClientRect();
+      return { x: (e.clientX - r.left) * (cv.width / r.width), y: (e.clientY - r.top) * (cv.height / r.height) };
+    }
+    cv.addEventListener('pointerdown', function (e) { drawing = true; last = pos(e); cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', function (e) {
+      if (!drawing) return;
+      var p = pos(e);
+      ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      last = p;
+    });
+    ['pointerup','pointercancel'].forEach(function (ev) { cv.addEventListener(ev, function () { drawing = false; }); });
+    cv._reset = function () { ctx.clearRect(0, 0, cv.width, cv.height); if (onInit) onInit(ctx); };
+    return cv;
+  }
+  var cubePad = makePad('cubePad');
+  var clockPad = null;
+  function initClock() {
+    if (clockPad) return;
+    clockPad = makePad('clockPad', function (ctx) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(330, 250, 185, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    });
+    clockPad._reset();
+  }
+  document.querySelectorAll('[data-clear]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var cv = document.getElementById(b.dataset.clear);
+      if (cv && cv._reset) cv._reset();
+    });
+  });
+
+  /* ----- Animals ----- */
+  var ANSWERS = { a1: ['lion'], a2: ['rhino', 'rhinoceros'], a3: ['camel'] };
+  Object.keys(ANSWERS).forEach(function (id) {
+    var inp = document.getElementById(id);
+    inp.addEventListener('input', function () {
+      var v = inp.value.trim().toLowerCase();
+      inp.classList.toggle('right', ANSWERS[id].indexOf(v) !== -1);
+    });
+  });
+  document.getElementById('animalNext').addEventListener('click', function () {
+    var ok = Object.keys(ANSWERS).every(function (id) {
+      return ANSWERS[id].indexOf(document.getElementById(id).value.trim().toLowerCase()) !== -1;
+    });
+    document.getElementById('animalFeedback').textContent = ok ? 'All three. The zoo is impressed.' : '';
+  });
+
+  /* ----- Serial 7s ----- */
+  document.getElementById('serialNext').addEventListener('click', function () {
+    var want = [93, 86, 79, 72, 65], ok = true;
+    want.forEach(function (w, i) {
+      if (parseInt(document.getElementById('n' + (i + 1)).value, 10) !== w) ok = false;
+    });
+    document.getElementById('serialFeedback').textContent = ok ? 'Flawless arithmetic.' : '';
+  });
+
+  /* ----- Recall ----- */
+  var WORDS = ['face', 'velvet', 'church', 'daisy', 'red'];
+  document.getElementById('recallNext').addEventListener('click', function () {
+    var got = Array.prototype.map.call(document.querySelectorAll('.recall'), function (i) { return i.value.trim().toLowerCase(); });
+    var score = WORDS.filter(function (w) { return got.indexOf(w) !== -1; }).length;
+    document.getElementById('recallFeedback').textContent = 'You remembered ' + score + ' of 5.';
+  });
+
+  /* ----- Finale ----- */
+  var firedFinale = false;
+  function finale() {
+    if (firedFinale) return;
+    firedFinale = true;
+    var g = document.getElementById('giftFinal');
+    setTimeout(function () { g.classList.add('open'); }, 350);
+    confetti(); setTimeout(confetti, 900);
+  }
+  function confetti() {
+    var colors = ['#ffd166', '#ef476f', '#118ab2', '#06d6a0', '#f5f3ea'];
+    for (var i = 0; i < 80; i++) {
+      (function (i) {
+        var c = document.createElement('div');
+        c.className = 'confetti';
+        c.style.left = Math.random() * 100 + 'vw';
+        c.style.background = colors[i % colors.length];
+        document.body.appendChild(c);
+        var dx = (Math.random() - 0.5) * 170;
+        var rot = Math.random() * 720 - 360;
+        var dur = 2300 + Math.random() * 1700;
+        c.animate([
+          { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
+          { transform: 'translate(' + dx + 'px, 105vh) rotate(' + rot + 'deg)', opacity: 0.9 }
+        ], { duration: dur, easing: 'cubic-bezier(.2,.7,.4,1)', delay: Math.random() * 400 });
+        setTimeout(function () { c.remove(); }, dur + 600);
+      })(i);
+    }
+  }
+</script>
+</body>
+</html>
